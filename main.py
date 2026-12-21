@@ -46,6 +46,17 @@ def main():
             print("Initialized repository.")
             print("Current branch:", repo.head)
             print("Current user:", repo.user)
+        elif repo is None:
+            print("Run INIT first")
+        elif command == "branch":
+            if len(args) != 1 or not args[0].strip():
+                print("Invalid args")
+            elif args[0] in repo.branches:
+                print("Branch already exists:", args[0])
+            else:
+                # 새 브랜치도 현재 브랜치와 같은 커밋을 가리킨다.
+                repo.branches[args[0]] = repo.branches[repo.head]
+                print("Created branch:", args[0])
         else:
             print("Unknown command:", command)
 
