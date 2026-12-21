@@ -65,6 +65,15 @@ class Repository:
                 stack.extend(item.parents)
 
 
+    def search(self, query):
+        """첫 단어의 색인에서 후보를 찾고 여러 단어는 연속된 구절로 확인한다."""
+        words = query.lower().split()
+        for key in self.keywords.get(words[0], []):
+            item = self.commits[key]
+            if len(words) == 1 or f" {' '.join(words)} " in f" {' '.join(item.message.lower().split())} ":
+                yield item
+
+
 def shortest_path(graph, start, end):
     """도착점에서 너비 우선 탐색(BFS)으로 각 커밋까지의 거리를 구한다."""
     distance = {end: 0}
@@ -179,6 +188,13 @@ def main():
                 print("Unknown commit:", args[0])
             else:
                 show_commits(repo.ancestors(args[0]))
+        elif command == "search":
+            if len(args) != 1 or not args[0].strip():
+                print("Invalid args")
+                continue
+            results = list(repo.search(args[0]))
+            print(f"Found {len(results)} commits")
+            show_commits(results)
         else:
             print("Unknown command:", command)
 
