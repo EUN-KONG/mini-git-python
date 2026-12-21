@@ -1,6 +1,15 @@
 import shlex
 
 
+class Repository:
+    """Mini Git 저장소의 사용자와 브랜치 정보를 메모리에 보관한다."""
+
+    def __init__(self, user):
+        self.user = user
+        self.head = "main"  # HEAD는 현재 작업 중인 브랜치 이름이다.
+        self.branches = {"main": None}  # 아직 가리킬 커밋이 없다.
+
+
 def parse_command(line):
     """따옴표 안의 공백은 유지하고, 명령어만 소문자로 바꾼다."""
     parts = shlex.split(line)
@@ -11,6 +20,7 @@ def parse_command(line):
 
 def main():
     """종료 명령이 들어올 때까지 한 줄씩 입력받는다."""
+    repo = None  # INIT을 입력하기 전에는 저장소가 없다.
     while True:
         try:
             command, args = parse_command(input("mini-git> "))
@@ -28,6 +38,14 @@ def main():
             if not args:
                 break
             print("Invalid args")
+        elif command == "init":
+            if len(args) != 1 or not args[0].strip():
+                print("Invalid args")
+                continue
+            repo = Repository(args[0])
+            print("Initialized repository.")
+            print("Current branch:", repo.head)
+            print("Current user:", repo.user)
         else:
             print("Unknown command:", command)
 
