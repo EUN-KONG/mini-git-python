@@ -1,4 +1,5 @@
 import shlex
+from collections import deque
 from dataclasses import dataclass
 from datetime import datetime
 from itertools import count
@@ -27,6 +28,7 @@ class Repository:
         self.branches = {"main": None}  # 아직 가리킬 커밋이 없다.
 
         self.commits = {}  # 해시로 커밋을 바로 찾는다.
+        self.neighbors = {}  # 부모와 자식 양쪽으로 이동할 수 있는 연결 목록
         self.keywords = {}
         self.authors = {}
 
@@ -44,8 +46,34 @@ class Repository:
         item = Commit(key, message, self.user, datetime.now(), parents)
         self.commits[key] = item
         self.branches[self.head] = key
+        self.neighbors[key] = list(parents)
+        for parent_key in parents:
+            self.neighbors[parent_key].append(key)
         self.index_commit(item)
         return item
+
+
+def shortest_path(graph, start, end):
+    """도착점에서 너비 우선 탐색(BFS)으로 각 커밋까지의 거리를 구한다."""
+    distance = {end: 0}
+    queue = deque([end])
+    while queue:
+        current = queue.popleft()
+        for neighbor in graph[current]:
+            if neighbor not in distance:
+                distance[neighbor] = distance[current] + 1
+                queue.append(neighbor)
+
+    if start not in distance:
+        return "No path"
+
+    # 거리가 한 칸 줄어드는 후보 중 사전순으로 가장 앞선 해시를 고른다.
+    path = [start]
+    while path[-1] != end:
+        current = path[-1]
+        candidates = (n for n in graph[current] if distance[n] == distance[current] - 1)
+        path.append(min(candidates))
+    return "->".join(path)
 
 
 def show_commits(items):
@@ -123,6 +151,15 @@ def main():
                 continue
             # 부모는 자식보다 먼저 저장되므로 딕셔너리의 입력 순서가 위상 순서다.
             show_commits(repo.commits.values())
+        elif command == "path":
+            if len(args) != 2:
+                print("Invalid args")
+            elif args[0] not in repo.commits:
+                print("Unknown commit:", args[0])
+            elif args[1] not in repo.commits:
+                print("Unknown commit:", args[1])
+            else:
+                print(shortest_path(repo.neighbors, *args))
         else:
             print("Unknown command:", command)
 
