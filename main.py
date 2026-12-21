@@ -104,6 +104,26 @@ def shortest_path(graph, start, end):
     return "->".join(path)
 
 
+def merge_sort(items, key):
+    """목록을 반씩 나누고, 정렬된 두 부분을 앞에서부터 합친다."""
+    if len(items) < 2:
+        return items
+    mid = len(items) // 2
+    left = merge_sort(items[:mid], key)
+    right = merge_sort(items[mid:], key)
+    result = []
+    i = j = 0
+    while i < len(left) and j < len(right):
+        # 값이 같으면 왼쪽을 먼저 넣어 원래 순서를 유지한다.
+        if key(left[i]) <= key(right[j]):
+            result.append(left[i])
+            i += 1
+        else:
+            result.append(right[j])
+            j += 1
+    return result + left[i:] + right[j:]
+
+
 def show_commits(items):
     """로그와 검색 결과를 같은 형식으로 보여 준다."""
     for item in items:
@@ -174,11 +194,16 @@ def main():
             item = repo.commit(args[0])
             print(f"[{repo.head} {item.hash}] {item.message}")
         elif command == "log":
-            if args:
+            # 부모가 먼저 저장되므로 기본 입력 순서가 위상 순서다.
+            items = list(repo.commits.values())
+            if args == ["--sort-by=date"]:
+                items = merge_sort(items, lambda item: item.timestamp)
+            elif args == ["--sort-by=author"]:
+                items = merge_sort(items, lambda item: item.author)
+            elif args:
                 print("Invalid args")
                 continue
-            # 부모는 자식보다 먼저 저장되므로 딕셔너리의 입력 순서가 위상 순서다.
-            show_commits(repo.commits.values())
+            show_commits(items)
         elif command == "path":
             if len(args) != 2:
                 print("Invalid args")
