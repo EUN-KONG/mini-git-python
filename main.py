@@ -1,4 +1,21 @@
 import shlex
+from dataclasses import dataclass
+from datetime import datetime
+from itertools import count
+
+# INIT을 다시 실행해도 프로그램을 종료할 때까지 번호는 계속 증가한다.
+commit_ids = count(1)
+
+
+@dataclass(frozen=True)
+class Commit:
+    """커밋 하나의 정보와 부모 커밋의 해시를 저장한다."""
+
+    hash: str
+    message: str
+    author: str
+    timestamp: datetime
+    parents: tuple[str, ...]
 
 
 class Repository:
@@ -8,6 +25,27 @@ class Repository:
         self.user = user
         self.head = "main"  # HEAD는 현재 작업 중인 브랜치 이름이다.
         self.branches = {"main": None}  # 아직 가리킬 커밋이 없다.
+
+        self.commits = {}  # 해시로 커밋을 바로 찾는다.
+        self.keywords = {}
+        self.authors = {}
+
+    def index_commit(self, commit):
+        """같은 단어가 반복되어도 커밋 하나당 한 번만 등록한다."""
+        for word in set(commit.message.lower().split()):
+            self.keywords.setdefault(word, []).append(commit.hash)
+        self.authors.setdefault(commit.author, []).append(commit.hash)
+
+    def commit(self, message):
+        """현재 브랜치의 마지막 커밋을 부모로 연결하고 브랜치를 옮긴다."""
+        parent = self.branches[self.head]
+        parents = (parent,) if parent else ()
+        key = f"{next(commit_ids):06x}"
+        item = Commit(key, message, self.user, datetime.now(), parents)
+        self.commits[key] = item
+        self.branches[self.head] = key
+        self.index_commit(item)
+        return item
 
 
 def parse_command(line):
@@ -66,6 +104,12 @@ def main():
                 # HEAD를 옮기면 이후 작업은 선택한 브랜치에서 진행된다.
                 repo.head = args[0]
                 print("Switched to branch:", repo.head)
+        elif command == "commit":
+            if len(args) != 1 or not args[0].strip():
+                print("Invalid args")
+                continue
+            item = repo.commit(args[0])
+            print(f"[{repo.head} {item.hash}] {item.message}")
         else:
             print("Unknown command:", command)
 
