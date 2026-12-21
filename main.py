@@ -67,6 +67,13 @@ class Repository:
 
     def search(self, query):
         """첫 단어의 색인에서 후보를 찾고 여러 단어는 연속된 구절로 확인한다."""
+        # 작성자 이름은 대소문자와 공백까지 정확히 비교한다.
+        if query.startswith("--author="):
+            name = query.removeprefix("--author=")
+            for key in self.authors.get(name, []):
+                yield self.commits[key]
+            return
+
         words = query.lower().split()
         for key in self.keywords.get(words[0], []):
             item = self.commits[key]
@@ -192,8 +199,12 @@ def main():
             if len(args) != 1 or not args[0].strip():
                 print("Invalid args")
                 continue
-            results = list(repo.search(args[0]))
-            print(f"Found {len(results)} commits")
+            query = args[0]
+            if query.startswith("--") and not (query.startswith("--author=") and query[9:].strip()):
+                print("Invalid args")
+                continue
+            results = list(repo.search(query))
+            print(f"Found: {len(results)}")
             show_commits(results)
         else:
             print("Unknown command:", command)
