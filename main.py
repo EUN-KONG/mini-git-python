@@ -57,6 +57,15 @@ def main():
                 # 새 브랜치도 현재 브랜치와 같은 커밋을 가리킨다.
                 repo.branches[args[0]] = repo.branches[repo.head]
                 print("Created branch:", args[0])
+        elif command == "switch":
+            if len(args) != 1 or not args[0].strip():
+                print("Invalid args")
+            elif args[0] not in repo.branches:
+                print("Unknown branch:", args[0])
+            else:
+                # HEAD를 옮기면 이후 작업은 선택한 브랜치에서 진행된다.
+                repo.head = args[0]
+                print("Switched to branch:", repo.head)
         else:
             print("Unknown command:", command)
 
