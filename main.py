@@ -52,6 +52,18 @@ class Repository:
         self.index_commit(item)
         return item
 
+    def ancestors(self, key):
+        """부모를 따라 깊이 우선 탐색하며 같은 조상은 한 번만 돌려준다."""
+        stack = list(self.commits[key].parents)
+        visited = set()
+        while stack:
+            current = stack.pop()
+            if current not in visited:
+                visited.add(current)
+                item = self.commits[current]
+                yield item
+                stack.extend(item.parents)
+
 
 def shortest_path(graph, start, end):
     """도착점에서 너비 우선 탐색(BFS)으로 각 커밋까지의 거리를 구한다."""
@@ -160,6 +172,13 @@ def main():
                 print("Unknown commit:", args[1])
             else:
                 print(shortest_path(repo.neighbors, *args))
+        elif command == "ancestors":
+            if len(args) != 1:
+                print("Invalid args")
+            elif args[0] not in repo.commits:
+                print("Unknown commit:", args[0])
+            else:
+                show_commits(repo.ancestors(args[0]))
         else:
             print("Unknown command:", command)
 
