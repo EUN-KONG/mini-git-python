@@ -48,6 +48,13 @@ class Repository:
         return item
 
 
+def show_commits(items):
+    """로그와 검색 결과를 같은 형식으로 보여 준다."""
+    for item in items:
+        print(f"commit {item.hash} ({item.author}, {item.timestamp})")
+        print(item.message)
+
+
 def parse_command(line):
     """따옴표 안의 공백은 유지하고, 명령어만 소문자로 바꾼다."""
     parts = shlex.split(line)
@@ -110,6 +117,12 @@ def main():
                 continue
             item = repo.commit(args[0])
             print(f"[{repo.head} {item.hash}] {item.message}")
+        elif command == "log":
+            if args:
+                print("Invalid args")
+                continue
+            # 부모는 자식보다 먼저 저장되므로 딕셔너리의 입력 순서가 위상 순서다.
+            show_commits(repo.commits.values())
         else:
             print("Unknown command:", command)
 
